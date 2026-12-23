@@ -1,0 +1,36 @@
+name: Prepare
+on:
+  push:
+    branches: [prepare]
+permissions:
+  contents: write
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_wrapper: false
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+      - name: Tidy, format, vet, test, build
+        run: |
+          set -x
+          mkdir -p out
+          { go mod tidy; gofmt -l -w .; go vet ./...; } > out/check.txt 2>&1 || true
+          TF_ACC=1 TF_ACC_TERRAFORM_PATH="$(command -v terraform)" go test ./... > out/terraform.txt 2>&1 || true
+          TF_ACC=1 TF_ACC_TERRAFORM_PATH="$(command -v tofu)" TF_ACC_PROVIDER_HOST=registry.opentofu.org go test ./... > out/tofu.txt 2>&1 || true
+          scripts/build.sh 0.1.0 dist > out/build.txt 2>&1 || true
+          cp dist/*SHA256SUMS out/SHA256SUMS || true
+          git config user.name ArabyHost
+          git config user.email support@arabyhost.com
+          git checkout -b prepared
+          git add -A
+          git commit -q -m prepared
+          git push -q -f origin prepared

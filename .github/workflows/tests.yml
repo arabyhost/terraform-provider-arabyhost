@@ -1,0 +1,47 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.tool }} ${{ matrix.version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { tool: tofu, version: '1.8.*' }
+          - { tool: tofu, version: latest }
+          - { tool: terraform, version: '1.9.*' }
+          - { tool: terraform, version: latest }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - if: matrix.tool == 'tofu'
+        uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_version: ${{ matrix.version }}
+          tofu_wrapper: false
+      - if: matrix.tool == 'terraform'
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ matrix.version }}
+          terraform_wrapper: false
+      - name: gofmt
+        run: gofmt -l -d . && test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - name: go test
+        run: |
+          export TF_ACC_TERRAFORM_PATH="$(command -v ${{ matrix.tool }})"
+          if [ "${{ matrix.tool }}" = tofu ]; then export TF_ACC_PROVIDER_HOST=registry.opentofu.org; fi
+          go test -v ./...
+        env:
+          TF_ACC: '1'

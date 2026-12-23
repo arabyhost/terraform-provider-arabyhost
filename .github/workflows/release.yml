@@ -1,0 +1,33 @@
+# The signing key never reaches GitHub. release/ holds the checksums of the files and their signature, made on our own
+# machine. This builds the files again from the tag and publishes them only when their checksums are the signed ones.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Build
+        run: scripts/build.sh "${GITHUB_REF_NAME#v}" dist
+      - name: Compare with the signed checksums
+        run: |
+          sums=dist/terraform-provider-arabyhost_${GITHUB_REF_NAME#v}_SHA256SUMS
+          diff "$sums" release/SHA256SUMS
+          gpg --import release/signing-key.asc
+          gpg --verify release/SHA256SUMS.sig release/SHA256SUMS
+          cp release/SHA256SUMS.sig "$sums.sig"
+      - name: Publish
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --notes "See [CHANGELOG.md](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/CHANGELOG.md)."
+        env:
+          GH_TOKEN: ${{ github.token }}
