@@ -133,15 +133,15 @@ func TestRefusedWhilePlanning(t *testing.T) {
 		return head + "resource \"arabyhost_dns\" \"site\" {\n  domain  = \"example.com\"\n  records = [{ " + text + " }]\n}\n"
 	}
 	for config, message := range map[string]string{
-		record(`type = "MX", host = "@", value = "mail.example.com"`):                            "needs a priority",
-		record(`type = "A", host = "@", value = "192.0.2.10", priority = 10`):                    "Only MX records have a priority",
-		record(`type = "CNAME", host = "@", value = "example.org"`):                              "cannot be on the name itself",
-		record(`type = "SRV", host = "@", value = "example.org"`):                                "value must be one of",
-		head + "resource \"arabyhost_dns\" \"site\" {\n  domain = \"example.com\"\n}\n":          "At least one of these attributes must be configured",
-		head + "data \"arabyhost_domain\" \"site\" {\n  domain = \"Example.com\"\n}\n":           "must be a domain name in lower case",
-		"provider \"arabyhost\" {}\ndata \"arabyhost_prices\" \"all\" {}\n":                      "The API key is missing",
+		record(`type = "MX", host = "@", value = "mail.example.com"`):                              "needs a priority",
+		record(`type = "A", host = "@", value = "192.0.2.10", priority = 10`):                      "Only MX records have a priority",
+		record(`type = "CNAME", host = "@", value = "example.org"`):                                "cannot be on the name itself",
+		record(`type = "SRV", host = "@", value = "example.org"`):                                  "value must be one of",
+		head + "resource \"arabyhost_dns\" \"site\" {\n  domain = \"example.com\"\n}\n":            "At least one of these attributes must be configured",
+		head + "data \"arabyhost_domain\" \"site\" {\n  domain = \"Example.com\"\n}\n":             "must be a domain name in lower case",
+		"provider \"arabyhost\" {}\ndata \"arabyhost_prices\" \"all\" {}\n":                        "The API key is missing",
 		"provider \"arabyhost\" {\n  api_key = \"abc\"\n}\ndata \"arabyhost_prices\" \"all\" {}\n": "The API key is not valid",
-		head + "data \"arabyhost_domain\" \"site\" {\n  domain = \"example.org\"\n}\n":           "domain_not_found",
+		head + "data \"arabyhost_domain\" \"site\" {\n  domain = \"example.org\"\n}\n":             "domain_not_found",
 	} {
 		// Long messages are wrapped where the line ends.
 		message := regexp.MustCompile(strings.ReplaceAll(message, " ", `\s+`))

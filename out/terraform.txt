@@ -1,0 +1,2 @@
+?   	github.com/arabyhost/terraform-provider-arabyhost	[no test files]
+ok  	github.com/arabyhost/terraform-provider-arabyhost/internal/provider	4.489s
